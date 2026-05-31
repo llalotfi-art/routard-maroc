@@ -1,0 +1,8 @@
+# Pipeline de traitement OCR (données brutes, scripts, captures)
+pipeline/
+extracted/
+routard_maroc.epub
+
+# macOS
+.DS_Store
+*.DS_Store

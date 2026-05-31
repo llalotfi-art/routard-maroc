@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonnes adresses du Maroc — Le Routard</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sand:#F3E8D6;          /* fond papier chaud */
+  --sand-2:#EDE0CB;
+  --paper:#FBF5EA;         /* surfaces */
+  --paper-2:#FFFDF8;
+  --ink:#2A1C12;           /* texte */
+  --ink-soft:#6A5743;
+  --clay:#9C846B;          /* taupe */
+  --line:#E2D2B8;
+  --line-soft:#EADCC6;
+  --terracotta:#BF5532;    /* terre cuite (primaire) */
+  --terracotta-deep:#9E4326;
+  --ocre:#D38B1E;          /* safran */
+  --majorelle:#2D54A0;     /* bleu Majorelle */
+  --mint:#3F7D5C;          /* vert thé */
+  --rose:#C25E7A;
+  --shadow:0 1px 2px rgba(42,28,18,.05), 0 8px 24px -12px rgba(42,28,18,.18);
+  --shadow-lg:0 2px 6px rgba(42,28,18,.08), 0 24px 48px -20px rgba(42,28,18,.32);
+  --toolbar-h:0px;
+  --hero-h:0px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:"Hanken Grotesk",system-ui,sans-serif;
+  color:var(--ink);
+  background:var(--sand);
+  -webkit-font-smoothing:antialiased;
+  font-size:15px;line-height:1.5;
+}
+.serif{font-family:"DM Serif Display",Georgia,serif;font-weight:400}
+a{color:inherit}
+button{font-family:inherit;cursor:pointer}
+::selection{background:var(--terracotta);color:#fff}
+
+/* ---------- HERO ---------- */
+.hero{
+  position:relative;overflow:hidden;
+  background:
+    radial-gradient(120% 140% at 100% 0%, #C9603A 0%, var(--terracotta) 42%, var(--terracotta-deep) 100%);
+  color:#FBEFE0;
+  padding:34px clamp(20px,5vw,72px) 30px;
+}
+.zellige{position:absolute;inset:0;pointer-events:none;color:#FBEFE0}
+.hero-inner{position:relative;max-width:1320px;margin:0 auto}
+.brandline{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.routard-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(251,239,224,.14);border:1px solid rgba(251,239,224,.34);
+  padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600;
+  letter-spacing:.04em;text-transform:uppercase;backdrop-filter:blur(2px);
+}
+.routard-badge svg{width:15px;height:15px}
+.hero-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px}
+.hero h1{
+  font-family:"DM Serif Display",Georgia,serif;font-weight:400;
+  font-size:clamp(40px,6.6vw,86px);line-height:.96;margin:0;
+  letter-spacing:-.01em;text-wrap:balance;
+}
+.hero h1 em{font-style:italic;color:#FCD9A3}
+.hero .lede{
+  max-width:40ch;margin:14px 0 0;font-size:clamp(15px,1.6vw,18px);
+  color:#F6E4CF;opacity:.92;line-height:1.45;
+}
+.statbox{flex:0 0 auto;text-align:right;line-height:1}
+.statbox .num{font-family:"DM Serif Display",serif;font-size:clamp(54px,7vw,92px);color:#FCD9A3;letter-spacing:-.02em}
+.statbox .lab{display:block;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:#F2D9BE;margin-top:2px}
+
+/* search */
+.searchwrap{position:relative;margin-top:26px;max-width:560px}
+.searchwrap svg{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--clay)}
+#q{
+  width:100%;border:none;border-radius:14px;background:var(--paper-2);
+  padding:16px 18px 16px 50px;font-size:16px;font-family:inherit;color:var(--ink);
+  box-shadow:0 10px 30px -10px rgba(70,30,10,.5);
+}
+#q::placeholder{color:var(--clay)}
+#q:focus{outline:3px solid #FCD9A3}
+
+/* city chips in hero */
+.dest-row{margin-top:22px}
+.dest-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#F2D9BE;margin-bottom:9px;font-weight:600}
+.chips{display:flex;gap:9px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.chips::-webkit-scrollbar{height:6px}
+.chips::-webkit-scrollbar-thumb{background:rgba(251,239,224,.3);border-radius:3px}
+.citychip{
+  flex:0 0 auto;display:flex;flex-direction:column;gap:1px;align-items:flex-start;
+  background:rgba(251,239,224,.1);border:1px solid rgba(251,239,224,.28);
+  color:#FBEFE0;padding:9px 15px;border-radius:12px;font-family:inherit;
+  white-space:nowrap;transition:.16s;text-align:left;
+}
+.citychip:hover{background:rgba(251,239,224,.22);transform:translateY(-1px)}
+.citychip.on{background:#FBEFE0;color:var(--terracotta-deep);border-color:#FBEFE0}
+.citychip b{font-size:14.5px;font-weight:700}
+.citychip span{font-size:11px;opacity:.78;max-width:24ch;overflow:hidden;text-overflow:ellipsis}
+.citychip.on span{opacity:.7}
+
+/* ---------- TOOLBAR ---------- */
+.toolbar{
+  position:sticky;top:0;z-index:600;
+  background:rgba(243,232,214,.94);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+  padding:12px clamp(16px,4vw,56px);
+}
+.toolbar-inner{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:11px}
+.tb-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tb-row.cats{gap:7px}
+.catchip{
+  display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);
+  background:var(--paper-2);color:var(--ink-soft);padding:6px 13px 6px 11px;border-radius:999px;
+  font-size:13px;font-weight:600;transition:.14s;
+}
+.catchip .dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:0 0 auto}
+.catchip:hover{border-color:var(--c);color:var(--ink)}
+.catchip.on{background:var(--c);border-color:var(--c);color:#fff}
+.catchip.on .dot{background:rgba(255,255,255,.9)}
+.catchip .cnt{font-weight:700;opacity:.6;font-size:11.5px}
+.catchip.on .cnt{opacity:.85}
+
+.spacer{flex:1 1 auto}
+.results{font-size:13.5px;color:var(--ink-soft);font-weight:600;white-space:nowrap}
+.results b{color:var(--terracotta);font-weight:800}
+
+.field{position:relative}
+.field svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--clay);pointer-events:none}
+select.ctrl{
+  appearance:none;border:1.5px solid var(--line);background:var(--paper-2);color:var(--ink);
+  padding:9px 34px 9px 36px;border-radius:11px;font-family:inherit;font-size:13.5px;font-weight:600;
+}
+.field::after{content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:2px solid var(--clay);border-bottom:2px solid var(--clay);transform:translateY(-65%) rotate(45deg);pointer-events:none}
+select.ctrl:focus{outline:2px solid var(--terracotta);border-color:var(--terracotta)}
+
+.price-group{display:inline-flex;border:1.5px solid var(--line);border-radius:11px;overflow:hidden;background:var(--paper-2)}
+.price-group button{
+  border:none;background:transparent;padding:8px 12px;font-size:13px;font-weight:700;color:var(--clay);
+  border-right:1px solid var(--line);transition:.14s;letter-spacing:.02em;
+}
+.price-group button:last-child{border-right:none}
+.price-group button.on{background:var(--ocre);color:#fff}
+.price-group button:hover:not(.on){background:var(--sand-2);color:var(--ink)}
+
+.cdc-toggle{
+  display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);
+  background:var(--paper-2);color:var(--ink-soft);padding:8px 14px;border-radius:11px;
+  font-size:13.5px;font-weight:700;transition:.14s;
+}
+.cdc-toggle svg{width:16px;height:16px}
+.cdc-toggle:hover{border-color:var(--ocre);color:var(--ink)}
+.cdc-toggle.on{background:linear-gradient(var(--ocre),#C8851F);border-color:var(--ocre);color:#fff;box-shadow:0 4px 14px -4px rgba(211,139,30,.6)}
+
+.reset{border:none;background:transparent;color:var(--clay);font-size:13px;font-weight:700;padding:8px 6px;text-decoration:underline;text-underline-offset:3px}
+.reset:hover{color:var(--terracotta)}
+
+/* mobile view toggle */
+.viewtoggle{display:none}
+
+/* ---------- WORKSPACE ---------- */
+.workspace{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:minmax(420px,1fr) 1.04fr;align-items:start}
+.gallery-col{min-width:0;padding:0 clamp(16px,4vw,56px) 60px}
+.section-head{padding:22px 2px 8px;display:flex;align-items:flex-end;gap:14px;justify-content:space-between}
+.section-head .st{font-family:"DM Serif Display",serif;font-size:26px;color:var(--ink);line-height:1.05}
+.section-head .stag{font-size:13.5px;color:var(--terracotta);font-style:italic;font-weight:600}
+
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+
+.card{
+  position:relative;display:grid;grid-template-columns:5px 1fr;background:var(--paper-2);
+  border:1px solid var(--line-soft);border-radius:15px;overflow:hidden;
+  box-shadow:var(--shadow);transition:transform .15s, box-shadow .15s, border-color .15s;cursor:pointer;
+}
+.card:hover,.card.active{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:var(--c)}
+.card.active{outline:2px solid var(--c)}
+.card-spine{background:var(--c)}
+.card-body{padding:14px 16px 13px;min-width:0}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.card-name{font-size:16.5px;font-weight:700;margin:0;line-height:1.2;letter-spacing:-.01em;color:var(--ink);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.star{color:var(--ocre);flex:0 0 auto}
+.star svg{width:15px;height:15px;display:block}
+.price{flex:0 0 auto;font-weight:800;color:var(--mint);font-size:14px;letter-spacing:.04em;margin-top:1px}
+.price .off{color:var(--line)}
+
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 2px}
+.tag{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:7px;white-space:nowrap}
+.tag-cat{color:#fff;background:var(--c)}
+.tag-type{background:var(--sand-2);color:var(--ink-soft);text-transform:capitalize}
+.tag-bracket{background:transparent;border:1px solid var(--line);color:var(--clay)}
+
+.addr{display:flex;gap:7px;margin:11px 0 0;font-size:13px;color:var(--ink-soft);line-height:1.4}
+.addr svg{width:14px;height:14px;flex:0 0 auto;color:var(--clay);margin-top:2px}
+
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:11px;border-top:1px solid var(--line-soft)}
+.city-pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--terracotta)}
+.city-pill svg{width:13px;height:13px}
+.links{display:flex;gap:6px}
+.iconbtn{
+  width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink-soft);transition:.14s;
+}
+.iconbtn:hover{background:var(--terracotta);color:#fff;border-color:var(--terracotta)}
+.iconbtn svg{width:15px;height:15px}
+
+.empty{grid-column:1/-1;text-align:center;padding:70px 20px;color:var(--clay)}
+.empty .serif{font-size:24px;color:var(--ink-soft);display:block;margin-bottom:8px}
+
+/* ---------- MAP ---------- */
+.map-col{position:relative}
+.map-wrap{position:sticky;top:var(--toolbar-h);height:calc(100vh - var(--toolbar-h));}
+#map{position:absolute;inset:0;background:var(--sand-2)}
+.leaflet-container{font-family:"Hanken Grotesk",sans-serif;background:#EBE2D2}
+.map-overlay{position:absolute;left:14px;bottom:18px;z-index:500;background:rgba(251,245,234,.94);backdrop-filter:blur(6px);
+  border:1px solid var(--line);border-radius:12px;padding:10px 13px;box-shadow:var(--shadow);font-size:11.5px;color:var(--ink-soft);max-width:230px}
+.map-overlay b{color:var(--ink);font-size:12px}
+.map-overlay .leg{display:flex;align-items:center;gap:6px;margin-top:5px}
+.map-overlay .leg i{width:9px;height:9px;border-radius:50%;display:inline-block}
+
+/* leaflet popup restyle */
+.leaflet-popup-content-wrapper{border-radius:14px;box-shadow:var(--shadow-lg);border:1px solid var(--line)}
+.leaflet-popup-content{margin:13px 15px;font-family:"Hanken Grotesk",sans-serif;line-height:1.4}
+.leaflet-popup-tip{box-shadow:var(--shadow)}
+.pop .pn{font-size:16px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px;letter-spacing:-.01em}
+.pop .pmeta{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.pop .pt{font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;color:#fff}
+.pop .pb{font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;border:1px solid var(--line);color:var(--clay)}
+.pop .prow{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;color:var(--ink-soft);margin-top:5px}
+.pop .prow svg{width:13px;height:13px;flex:0 0 auto;margin-top:2px;color:var(--clay)}
+.pop a{color:var(--majorelle);font-weight:600;text-decoration:none}
+.pop a:hover{text-decoration:underline}
+.pop .approx{color:#A8702A;font-size:11.5px;margin-top:6px;display:flex;gap:5px;align-items:center}
+
+/* marker hover label tweak */
+.leaflet-tooltip.mk-lab{background:var(--ink);color:#FBEFE0;border:none;border-radius:7px;font-weight:600;font-size:12px;padding:4px 9px;box-shadow:var(--shadow)}
+.leaflet-tooltip.mk-lab::before{border-top-color:var(--ink)}
+
+/* ---------- RESPONSIVE ---------- */
+@media(max-width:920px){
+  .workspace{display:block}
+  .map-col{display:none}
+  .gallery-col{padding-bottom:30px}
+  .viewtoggle{
+    display:inline-flex;border:1.5px solid var(--line);border-radius:11px;overflow:hidden;background:var(--paper-2);
+  }
+  .viewtoggle button{border:none;background:transparent;padding:9px 18px;font-size:13.5px;font-weight:700;color:var(--clay)}
+  .viewtoggle button.on{background:var(--terracotta);color:#fff}
+  body.show-map .gallery-col{display:none}
+  body.show-map .map-col{display:block}
+  body.show-map .map-wrap{position:fixed;inset:var(--toolbar-h) 0 0 0;height:auto}
+  .statbox{display:none}
+  .hero h1{font-size:clamp(38px,11vw,60px)}
+}
+@media(max-width:560px){
+  .gallery{grid-template-columns:1fr}
+  .toolbar{padding-left:14px;padding-right:14px}
+  .hero{padding:24px 18px 22px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header class="hero" id="hero">
+  <svg class="zellige" aria-hidden="true">
+    <defs>
+      <pattern id="zel" width="64" height="64" patternUnits="userSpaceOnUse" patternTransform="rotate(0)">
+        <g fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.16">
+          <rect x="16" y="16" width="32" height="32"/>
+          <rect x="16" y="16" width="32" height="32" transform="rotate(45 32 32)"/>
+        </g>
+        <g fill="currentColor" opacity="0.10">
+          <circle cx="0" cy="0" r="2"/><circle cx="64" cy="0" r="2"/>
+          <circle cx="0" cy="64" r="2"/><circle cx="64" cy="64" r="2"/>
+          <circle cx="32" cy="32" r="1.6"/>
+        </g>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#zel)"/>
+  </svg>
+
+  <div class="hero-inner">
+    <div class="brandline">
+      <span class="routard-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 11 11 8.5 15.5 13 13" fill="currentColor" stroke="none"/></svg>
+        Guide du Routard · Maroc 2026/27
+      </span>
+    </div>
+
+    <div class="hero-top">
+      <div>
+        <h1>Les bonnes adresses<br>du <em>Maroc</em></h1>
+        <p class="lede">De la médina de Fès aux dunes de Merzouga : où dormir, manger, flâner et se perdre. Une sélection passée au crible, ville par ville.</p>
+      </div>
+      <div class="statbox">
+        <span class="num" id="heroNum">519</span>
+        <span class="lab">adresses · 20 villes</span>
+      </div>
+    </div>
+
+    <div class="searchwrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      <input id="q" placeholder="Chercher un riad, un café, un nom…" autocomplete="off">
+    </div>
+
+    <div class="dest-row">
+      <div class="dest-label">Entrer par destination</div>
+      <div class="chips" id="cityChips"></div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ TOOLBAR ============ -->
+<div class="toolbar" id="toolbar">
+  <div class="toolbar-inner">
+    <div class="tb-row">
+      <div class="field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        <select class="ctrl" id="ville"><option value="">Toutes les villes</option></select>
+      </div>
+
+      <div class="price-group" id="priceGroup">
+        <button data-p="1" title="Bon marché">€</button>
+        <button data-p="2" title="Prix moyens">€€</button>
+        <button data-p="3" title="Chic">€€€</button>
+        <button data-p="4" title="Très chic">€€€€</button>
+      </div>
+
+      <button class="cdc-toggle" id="cdcToggle" title="Les fiches les plus complètes, réparties par ville">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 3 14.6 8.6 20.8 9.3 16.2 13.5 17.5 19.6 12 16.4 6.5 19.6 7.8 13.5 3.2 9.3 9.4 8.6"/></svg>
+        Coups de cœur
+      </button>
+
+      <button class="reset" id="reset">Réinitialiser</button>
+      <span class="spacer"></span>
+      <span class="viewtoggle" id="viewToggle">
+        <button data-v="list" class="on">Liste</button>
+        <button data-v="map">Carte</button>
+      </span>
+      <span class="results" id="results"></span>
+    </div>
+
+    <div class="tb-row cats" id="catChips"></div>
+  </div>
+</div>
+
+<!-- ============ WORKSPACE ============ -->
+<div class="workspace">
+  <div class="gallery-col">
+    <div class="section-head">
+      <div>
+        <div class="st serif" id="secTitle">Toutes les adresses</div>
+      </div>
+      <div class="stag" id="secTag"></div>
+    </div>
+    <div class="gallery" id="gallery"></div>
+  </div>
+
+  <div class="map-col">
+    <div class="map-wrap">
+      <div id="map"></div>
+      <div class="map-overlay">
+        <b>Précision des points</b>
+        <div class="leg"><i style="background:var(--ink)"></i> adresse exacte</div>
+        <div class="leg"><i style="background:var(--clay)"></i> rue / quartier</div>
+        <div class="leg"><i style="border:1.5px dashed var(--clay);background:transparent"></i> centre-ville (approx.)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/data.js?v=1"></script>
+<script src="assets/app.js?v=1"></script>
+</body>
+</html>
